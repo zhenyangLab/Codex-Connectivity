@@ -25,6 +25,9 @@ The launcher sets `NODE_USE_ENV_PROXY=1` for Node-based desktop transports that 
 
 Verify a fresh model turn and the actual remote connection separately. A successful HTTPS probe, or a desktop that can receive remote connections, does not verify that the same desktop can connect to a different computer. A WebSocket client that creates its own socket can still bypass the HTTP proxy. If desktop logs show a successful credential refresh followed by a WebSocket handshake timeout, inspect that client's socket route and the logged handshake error. Enforcing proxy use for all external connections requires per-app traffic interception and a policy that blocks traffic it cannot proxy.
 
+The installer also places `Codex-Connectivity-node-websocket-proxy.cjs` beside the launcher and loads it through process-local `NODE_OPTIONS`. For external Node WebSocket Upgrade requests that provide a custom `createConnection` callback but no Agent, the helper adds an explicit `http.Agent` or `https.Agent` configured from the confirmed environment proxy. Loopback WebSockets remain direct. The helper does not modify or re-sign the desktop app. The launcher also sets `NODE_USE_ENV_PROXY=1` for other Node transports.
+
+Proxy behavior can still vary by app version and transport. A generated launcher is not proof of successful model/Remote Control traffic. Verify a new turn and relevant logs after restart; if failures remain, diagnose that version and the selected network policy.
 Official app documentation: [OpenAI desktop app](https://developers.openai.com/codex/app).
 
 ## Route sockets that bypass the launcher
