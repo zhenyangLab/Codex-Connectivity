@@ -103,9 +103,11 @@ check_proxy
 for name in HTTP_PROXY HTTPS_PROXY ALL_PROXY WS_PROXY WSS_PROXY http_proxy https_proxy all_proxy ws_proxy wss_proxy; do
   export "$name=$proxy"
 done
-export NO_PROXY='localhost,127.0.0.1,::1,.local'
+# Enable proxy environment handling for Node-based desktop WebSockets.
+export NODE_USE_ENV_PROXY=1
+export NO_PROXY='localhost,127.0.0.1,[::1]'
 export no_proxy="$NO_PROXY"
-exec "$exe" "--proxy-server=$proxy" '--proxy-bypass-list=localhost;127.0.0.1;::1' --disable-quic
+exec "$exe" "--proxy-server=$proxy" '--proxy-bypass-list=localhost;127.0.0.1;[::1]' --disable-quic
 LAUNCHER
 } > "$temporary"
 /bin/bash -n "$temporary"

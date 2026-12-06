@@ -118,6 +118,8 @@ bash ./scripts/install-codex-proxy-shortcut.sh \
 
 模型 Responses 与 Remote Control 是不同连接路径。启动器为进程树设置大写/小写 HTTP、HTTPS、WS、WSS、ALL、NO proxy 变量，并传递 Chromium 代理参数和 `--disable-quic`。实际支持情况随应用版本、传输组件和代理节点而变；生成文件或 HTTP 请求成功不代表两条路径都已验证。
 
+macOS 启动器同时设置 `NODE_USE_ENV_PROXY=1`，让支持代理环境变量的 Node.js 桌面连接使用同一个代理，直连例外限于 localhost 和回环地址。连接另一台电脑时，请单独验证远程控制 WebSocket。自行打开套接字的组件可能绕过环境变量，强制所有外部流量走代理需要按应用接管连接，并阻止无法代理的流量。
+
 ## 配置与历史记录
 
 启动器保留安装时检查过的 `CODEX_HOME`（未设置时是用户目录的 `.codex`），不会创建另一份历史目录，也不通过切换自定义 provider 强制传输方式。

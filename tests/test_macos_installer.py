@@ -68,9 +68,12 @@ class MacInstallerTests(unittest.TestCase):
                      'http_proxy', 'https_proxy', 'ws_proxy', 'wss_proxy', 'all_proxy']:
             self.assertEqual(captured[name], f'http://127.0.0.1:{self.port}')
         self.assertEqual(captured['CODEX_HOME'], str(self.home))
-        self.assertEqual(captured['NO_PROXY'], captured['no_proxy'])
+        self.assertEqual(captured['NODE_USE_ENV_PROXY'], '1')
+        self.assertEqual(captured['NO_PROXY'], 'localhost,127.0.0.1,[::1]')
+        self.assertEqual(captured['no_proxy'], captured['NO_PROXY'])
         args = Path(self.env['CAPTURE'] + '.args').read_text().splitlines()
         self.assertIn(f'--proxy-server=http://127.0.0.1:{self.port}', args)
+        self.assertIn('--proxy-bypass-list=localhost;127.0.0.1;[::1]', args)
         self.assertIn('--disable-quic', args)
         self.assertEqual(self.config.read_text(), 'model_provider = "openai"\n')
         self.assertEqual(self.history.read_bytes(), b'history stays unchanged')

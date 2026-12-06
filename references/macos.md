@@ -21,6 +21,8 @@ The installer never edits `config.toml`. Legacy `codex_proxy_http` markers stop 
 
 Verify `/bin/bash -n` on the generated launcher, owner executable permissions, intended proxy URI and original `CODEX_HOME`. Installation does not launch the app. Finish active tasks, Quit / ⌘Q, then double-click the new launcher. Existing processes must exit before proxy inheritance can take effect.
 
-Proxy environment support and Chromium flag behavior can vary by app version/transport. A generated launcher is not proof of successful model/Remote Control traffic. Verify a new turn and relevant logs after restart; if failures remain, diagnose that version rather than promise that every networking component honors the variables.
+The launcher sets `NODE_USE_ENV_PROXY=1` for Node-based desktop transports that opt into HTTP proxy handling. Only loopback addresses and localhost are on the proxy bypass list. Restart through the launcher after updating it.
+
+Verify a fresh model turn and the actual remote connection separately. A successful HTTPS probe, or a desktop that can receive remote connections, does not verify that the same desktop can connect to a different computer. A WebSocket client that creates its own socket can still bypass the HTTP proxy. If desktop logs show a successful credential refresh followed by a WebSocket handshake timeout, inspect that client's socket route and the logged handshake error. Enforcing proxy use for all external connections requires per-app traffic interception and a policy that blocks traffic it cannot proxy.
 
 Official app documentation: [OpenAI desktop app](https://developers.openai.com/codex/app).
