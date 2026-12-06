@@ -2,6 +2,9 @@
 # macOS ships Bash 3.2; avoid dependencies on Homebrew or Python.
 set -euo pipefail
 
+script_dir=$(cd "$(dirname "$0")" && pwd -P)
+node_ws_proxy_source="$script_dir/node-websocket-proxy.cjs"
+
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 usage() {
   cat <<'HELP'
@@ -54,6 +57,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 [ "$(uname -s)" = Darwin ] || fail 'This installer supports macOS only; use the .ps1 installer on Windows.'
+[ -r "$node_ws_proxy_source" ] || fail 'Missing Node WebSocket proxy helper beside this installer.'
 case "$proxy_port" in ''|*[!0-9]*) fail 'Supply --proxy-port with the HTTP/mixed port (1-65535).' ;; esac
 [ "${#proxy_port}" -le 5 ] || fail 'Port must be 1-65535.'
 proxy_port=$((10#$proxy_port))
@@ -83,16 +87,21 @@ fi
 "$skip_proxy_check" || check_proxy
 case "$proxy_host" in *:*) proxy_uri="http://[$proxy_host]:$proxy_port" ;; *) proxy_uri="http://$proxy_host:$proxy_port" ;; esac
 shortcut_path="$shortcut_directory/Codex-HTTP-Proxy-$proxy_port.command"
-printf 'Proxy: %s\nApp: %s\nCODEX_HOME: %s\nLauncher: %s\n' "$proxy_uri" "$app_path" "$codex_home" "$shortcut_path"
+proxy_hook_path="$shortcut_directory/Codex-Connectivity-node-websocket-proxy.cjs"
+printf 'Proxy: %s\nApp: %s\nCODEX_HOME: %s\nLauncher: %s\nWebSocket helper: %s\n' "$proxy_uri" "$app_path" "$codex_home" "$shortcut_path" "$proxy_hook_path"
 "$dry_run" && exit 0
 mkdir -p "$shortcut_directory"
 # Write beside the destination then rename, so an interrupted update leaves no partial launcher.
 temporary=$(mktemp "$shortcut_directory/.codex-proxy.XXXXXX")
-trap 'rm -f "$temporary"' EXIT
+temporary_hook=$(mktemp "$shortcut_directory/.codex-node-ws-proxy.XXXXXX")
+trap 'rm -f "$temporary" "$temporary_hook"' EXIT
+cp "$node_ws_proxy_source" "$temporary_hook"
+chmod 600 "$temporary_hook"
+mv -f "$temporary_hook" "$proxy_hook_path"
 {
   printf '#!/bin/bash\nset -euo pipefail\n'
   declare -f fail app_executable check_proxy
-  printf 'app_path=%q\nproxy_host=%q\nproxy_port=%q\nproxy=%q\nexport CODEX_HOME=%q\n' "$app_path" "$proxy_host" "$proxy_port" "$proxy_uri" "$codex_home"
+  printf 'app_path=%q\nproxy_host=%q\nproxy_port=%q\nproxy=%q\nproxy_hook_path=%q\nexport CODEX_HOME=%q\n' "$app_path" "$proxy_host" "$proxy_port" "$proxy_uri" "$proxy_hook_path" "$codex_home"
   cat <<'LAUNCHER'
 exe=$(app_executable "$app_path") || fail 'App moved or removed; reinstall with --app-path.'
 # Refuse to reuse an existing GUI process, which would keep its old environment.
@@ -105,6 +114,12 @@ for name in HTTP_PROXY HTTPS_PROXY ALL_PROXY WS_PROXY WSS_PROXY http_proxy https
 done
 # Enable proxy environment handling for Node-based desktop WebSockets.
 export NODE_USE_ENV_PROXY=1
+[ -r "$proxy_hook_path" ] || fail 'Node WebSocket proxy helper is missing; reinstall this launcher.'
+export GOD_NODE_WS_PROXY_HOOK=1
+case " ${NODE_OPTIONS:-} " in
+  *"$proxy_hook_path"*) ;;
+  *) export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require=\"$proxy_hook_path\"" ;;
+esac
 export NO_PROXY='localhost,127.0.0.1,[::1]'
 export no_proxy="$NO_PROXY"
 exec "$exe" "--proxy-server=$proxy" '--proxy-bypass-list=localhost;127.0.0.1;[::1]' --disable-quic
