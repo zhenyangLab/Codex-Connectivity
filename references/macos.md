@@ -26,3 +26,13 @@ The launcher sets `NODE_USE_ENV_PROXY=1` for Node-based desktop transports that 
 Verify a fresh model turn and the actual remote connection separately. A successful HTTPS probe, or a desktop that can receive remote connections, does not verify that the same desktop can connect to a different computer. A WebSocket client that creates its own socket can still bypass the HTTP proxy. If desktop logs show a successful credential refresh followed by a WebSocket handshake timeout, inspect that client's socket route and the logged handshake error. Enforcing proxy use for all external connections requires per-app traffic interception and a policy that blocks traffic it cannot proxy.
 
 Official app documentation: [OpenAI desktop app](https://developers.openai.com/codex/app).
+
+## Route sockets that bypass the launcher
+
+On macOS, an optional [ProxyBridge profile for port 12450](macos-chatgpt-12450.pbprofile) matches the desktop bundle, known Codex helpers, and the God launcher. It routes matching external TCP through the local HTTP proxy and blocks matching UDP, which an HTTP CONNECT proxy cannot carry. The profile leaves local loopback traffic available and keeps ProxyBridge's DNS interception off. The system resolver may still resolve names separately. If your HTTP proxy uses another port, edit the profile's proxy port before importing it.
+
+1. Install [ProxyBridge for macOS](https://proxybridge.interceptsuite.com/docs/installation-macos/) and approve its network extension in macOS.
+2. In ProxyBridge, use **Profile → Import Profile** to load the file. Keep the profile active and the network extension running while using ChatGPT. Review the process list for any app installed under a different path or helper not already covered.
+3. Quit ChatGPT and reopen through your proxy launcher. Attempt the Windows connection again. Verify the remote host reaches **Connected** in the desktop logs and inspect ProxyBridge's Connections tab for the matching TCP flows. Check for new direct external connections and confirm matching UDP is blocked.
+
+ProxyBridge applies these rules to new, matched connections while its network extension and this profile are active. Quitting ProxyBridge or switching off the profile removes this enforcement. The launcher continues to provide app-level proxy settings.

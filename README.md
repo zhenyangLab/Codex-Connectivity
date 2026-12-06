@@ -120,6 +120,8 @@ bash ./scripts/install-codex-proxy-shortcut.sh \
 
 macOS 启动器同时设置 `NODE_USE_ENV_PROXY=1`，让支持代理环境变量的 Node.js 桌面连接使用同一个代理，直连例外限于 localhost 和回环地址。连接另一台电脑时，请单独验证远程控制 WebSocket。自行打开套接字的组件可能绕过环境变量，强制所有外部流量走代理需要按应用接管连接，并阻止无法代理的流量。
 
+如遇到桌面端连接另一台电脑时的 WebSocket 握手超时，可用 [macOS 应用代理配置](references/macos.md#route-sockets-that-bypass-the-launcher) 接管匹配进程的外部 TCP，并阻断匹配的外部 UDP。示例配置使用本机端口 `12450`。
+
 ## 配置与历史记录
 
 启动器保留安装时检查过的 `CODEX_HOME`（未设置时是用户目录的 `.codex`），不会创建另一份历史目录，也不通过切换自定义 provider 强制传输方式。

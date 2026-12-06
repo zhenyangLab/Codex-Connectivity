@@ -1,0 +1,39 @@
+{
+  "name": "ChatGPT 12450",
+  "trafficLoggingEnabled": true,
+  "closeToMenuBar": true,
+  "runAtStartup": false,
+  "dnsEnabled": false,
+  "proxyConfigs": [
+    {
+      "id": "local-http",
+      "name": "Local HTTP 12450",
+      "type": "http",
+      "host": "127.0.0.1",
+      "port": 12450,
+      "sendDomain": true
+    }
+  ],
+  "proxyRules": [
+    {
+      "name": "ChatGPT external TCP",
+      "processNames": "com.openai.codex;com.openai.codex.*;com.openai.chatgpt;com.openai.chatgpt.*;com.openai.sky.CUAService;local.zhenyang.god-proxy-launcher;/Applications/ChatGPT.app/*;/Applications/Codex.app/*;/Applications/God.app/*",
+      "targetHosts": "*",
+      "targetPorts": "*",
+      "protocol": "TCP",
+      "action": "local-http",
+      "enabled": true,
+      "includeLocalhost": false
+    },
+    {
+      "name": "Block ChatGPT external UDP",
+      "processNames": "com.openai.codex;com.openai.codex.*;com.openai.chatgpt;com.openai.chatgpt.*;com.openai.sky.CUAService;local.zhenyang.god-proxy-launcher;/Applications/ChatGPT.app/*;/Applications/Codex.app/*;/Applications/God.app/*",
+      "targetHosts": "*",
+      "targetPorts": "*",
+      "protocol": "UDP",
+      "action": "BLOCK",
+      "enabled": true,
+      "includeLocalhost": false
+    }
+  ]
+}
